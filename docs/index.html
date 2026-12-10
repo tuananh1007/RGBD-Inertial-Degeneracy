@@ -37,20 +37,20 @@
   <div class="container narrow">
     <h2>Abstract</h2>
     <p><strong>Purpose:</strong> Consumer depth cameras constrain motion weakly in large rooms, corridors, and
-    outdoors, and filters restrict the correction along the weak directions. We ask whether such a restriction acts
+    outdoors, and filters restrict the correction along weak directions. We ask whether such a restriction acts
     through the projection or its stored covariance, and how point sampling, inertial weighting, and photometric
     fusion affect RGB-D–inertial odometry.</p>
     <p><strong>Methods:</strong> We adapt a shared-map iterated Kalman filter to consumer sensors and, guided by
-    classical restricted-gain theory, vary the covariance stored with a fixed projected update, the sampling policy,
-    and the noise model in controlled experiments.</p>
+    restricted-gain theory, vary the covariance stored with a fixed projected update, the sampling policy, and the
+    noise model.</p>
     <p><strong>Results:</strong> When a photometric update follows the projected depth update, a spliced covariance
     raises the error under stress-test triggers by geometric-mean factors of 6 on UT-MM and 32 on OpenLORIS. On a long
-    outdoor sequence the error reaches at least 9 m in every run. The Joseph form stays similar to the unrestricted
+    outdoor sequence every run's error is at least 9 m. The Joseph form stays similar to the unrestricted
     filter. With one update per frame both covariances give similar errors, and neither beats the unrestricted filter.
-    Inertial noise magnitudes and photometric fusion each lower the benchmark error substantially. Information-guided
+    Inertial noise magnitudes and photometric fusion each lower the error substantially. Information-guided
     quotas show no significant advantage over uniform sampling. On 18 primary sequences, three with LiDAR-rendered
     depth and a correlated reference, all 90 main-batch runs finish under real-time playback with absolute trajectory
-    error below 0.5 m, which no other online method matches. Filter stages average 12–22 ms per frame on four cores.
+    error below 0.5 m, unmatched by other online methods. Filter stages average 12–22 ms per frame on four cores.
     The estimator diverges on 14 of 21 further sequences.</p>
     <p><strong>Conclusion:</strong> A restricted correction should be judged with its stored covariance and the
     updates that follow. Divergence on unseen scenes and an uncalibrated covariance limit generalization.</p>
@@ -140,10 +140,10 @@
     <a href="https://github.com/tuananh1007/RGBD-Inertial-Degeneracy">GitHub</a> under the GPL v2.</p>
 <pre><code>git clone https://github.com/tuananh1007/RGBD-Inertial-Degeneracy.git
 cd RGBD-Inertial-Degeneracy
-docker build -t rgbd-inertial:v1.0 .
+docker build -t rgbd-inertial:v1.2 .
 python3 scripts/convert_utmm.py square-1.bag data/utmm/square-1_d455.bag
 BASE_CFG=utmm.yaml CAM_CFG=camera_utmm.yaml bash scripts/run_sequences.sh \
-  $PWD/results/utmm $PWD/data/utmm rgbd-inertial:v1.0 s_ours_lin 1 1 square-1
+  $PWD/results/utmm $PWD/data/utmm rgbd-inertial:v1.2 s_ours_lin 1 1 square-1
 python3 scripts/evaluate_runs.py results/utmm data/utmm</code></pre>
   </div>
 </section>
