@@ -45,15 +45,21 @@ are the files the `s_*` and `u_*` configurations were derived from (each file's 
 
 | Files | Experiment | Paper |
 |---|---|---|
-| `e11_*.yaml` | the projected update with Joseph-form, spliced, and inflated covariance at stress-test triggers | Section 5.5, Figure 4, Supplementary S2 |
+| `e11_*.yaml` | the projected update with Joseph-form, spliced, and inflated covariance at stress-test triggers | Section 5.5, Figures 5 and 6, Supplementary S2 |
 | `e15_*.yaml` | the `e11_t22_*` comparison with the photometric update off | Supplementary S12 |
 | `e16_*.yaml` | the projected update with the unrestricted posterior stored (`e11_*` and `e15_*` counterparts) | Supplementary S12 |
+| `e19_*.yaml` | the projected update with Joseph-form and spliced covariance at further triggers | Supplementary S12 |
+| `e20_*.yaml` | the stored covariance and the prior of the photometric gain split (`jvs`: Joseph form stored, splice in the gain; `svj`: the reverse) | Supplementary S12 |
 | `e14_*.yaml`, with `fl2lio_*.yaml` as `BASE_CFG` | upstream FAST-LIO2 with the same projection (`baselines/fastlio2`) | Supplementary S12 |
 | `e1_*.yaml` | inertial noise form and magnitudes, gravity random walk | Supplementary S10 |
 | `e2_*.yaml` | point budget | Supplementary S10 |
 | `e5_*.yaml`, `e10_*.yaml` | covariance output; scaled residual variances | Supplementary S10 |
 | `e12_*.yaml` | ICL-NUIM consistency simulation | Supplementary S10 |
 | `e7_*.yaml` | lateral-normal candidates removed (degeneracy injection) | Supplementary S9 |
+| `e18_*.yaml` | depth error growing with the squared range (`lio/dept_err_quad`) | Supplementary S9 |
+| `e21_equal.yaml` | equal quotas per normal direction (`depth/itps_quota: equal`) | Supplementary S10 |
+| `e23_full.yaml` | information truncation of rotation as well (`lio/dtf_mode: full`) | Supplementary S10 |
+| `e22_*.yaml` | constant photometric variance (`vio/fixed_cov_scale`) | Supplementary S2 |
 | `e9_*.yaml` | raised depth range, with and without the linearity-dependent variance | Supplementary S11 |
 | `gate_g*.yaml` | photometric consistency gate (`vio/gate_chi2`) | Supplementary S5 |
 

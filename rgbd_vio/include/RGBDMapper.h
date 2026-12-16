@@ -331,6 +331,8 @@ public:
   // poor depth observability for VIO) and resets toward 1.0 otherwise.
   // ========================================================================
   double vio_cov_scale_ = 1.0;
+  double fixed_cov_scale_ = 0.0;  // ablation (vio/fixed_cov_scale): > 0 replaces vio_cov_scale_ in the photometric
+                                  // covariance; the linearity score, and with it the frame schedule, is unchanged
 
   // ========================================================================
   // Sprint 1 — Pose linearity check (#9)
@@ -359,7 +361,9 @@ public:
   double  oc_adapt_kappa_knee_        = 20.0;  // condition number at sigmoid midpoint
   bool    oc_adaptive_thresh_en_      = true;  // enable adaptive threshold (false = fixed)
   double  oc_cov_inflate_             = 10.0;  // inflate cov along unobs. dirs by this factor
-  std::string oc_cov_mode_            = "splice";  // "splice" (earlier system) | "joseph" (consistent covariance of the projected gain) | "posterior" (P_K of the unrestricted update)
+  std::string oc_cov_mode_            = "splice";  // "splice" (earlier system) | "joseph" (consistent covariance of the projected gain) | "posterior" (P_K of the unrestricted update) | "joseph_vio_splice", "splice_vio_joseph" (split modes: the first is stored, the photometric update computes its gain from the second)
+  Eigen::Matrix<double, DIM_STATE, DIM_STATE> oc_alt_cov_;  // split modes: the other covariance of the last projected depth update
+  bool    oc_alt_valid_               = false; // split modes: oc_alt_cov_ is set and at the time of _state (cleared by every depth frame)
   bool    oc_sched_from_ratio_        = false; // keep the VIO scheduling signal from the plain depth update (rho_t) instead of the selected-normal isotropy
   bool    oc_icp_cov_from_config_     = false; // sparse-depth (ICP) projection path: apply lio/oc_cov_mode and oc_cov_inflate (false: splice, no inflation, as our earlier system)
   bool    init_cov_reset_             = true;  // staged initialization restarts the inertial covariance blocks (false: keep the covariance; E12 diagnostic)

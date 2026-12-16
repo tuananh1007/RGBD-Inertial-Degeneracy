@@ -88,6 +88,7 @@ void RGBDMapper::readParameters(ros::NodeHandle &nh)
   nh.param<bool>  ("vio/inverse_composition_en", inverse_composition_en, false);
   nh.param<int>   ("vio/max_iterations",         max_iterations,         5);
   nh.param<double>("vio/img_point_cov",          IMG_POINT_COV,          100.0);
+  nh.param<double>("vio/fixed_cov_scale",        fixed_cov_scale_,       0.0);
   nh.param<bool>  ("vio/raycast_en",             raycast_en,             false);
   nh.param<bool>  ("vio/exposure_estimate_en",   exposure_estimate_en,   false);
   nh.param<double>("vio/inv_expo_cov",           inv_expo_cov,           0.2);
@@ -235,6 +236,7 @@ void RGBDMapper::readParameters(ros::NodeHandle &nh)
   nh.param<int>   ("depth/itps_min_candidates", depth_proc->itps_min_candidates, 0);
   nh.param<bool>  ("depth/itps_uniform_random", depth_proc->itps_uniform_random, false);
   nh.param<std::string>("depth/itps_fill", depth_proc->itps_fill, "raster");
+  nh.param<std::string>("depth/itps_quota", depth_proc->itps_quota, "count");
   nh.param<double>("depth/inject_lateral_keep", depth_proc->inject_lateral_keep, 1.0);
 
   // Degeneracy detection (ITPS uses isotropy threshold; fallback uses σ_min)
@@ -254,6 +256,16 @@ void RGBDMapper::readParameters(ros::NodeHandle &nh)
   nh.param<bool>  ("lio/oc_persist_guard_en", oc_persist_guard_en_,  false);
   nh.param<int>   ("lio/oc_persist_frames",   oc_persist_frames_,    30);
   nh.param<std::string>("lio/oc_cov_mode",    oc_cov_mode_,          std::string("splice"));
+  {
+    // storeProjectedCov would treat an unknown string as the splice; the split modes leave the stored covariance's
+    // inflation out of the other one, so they are defined only without it
+    const std::string &m = oc_cov_mode_;
+    const bool crossed = (m == "joseph_vio_splice" || m == "splice_vio_joseph");
+    if (!crossed && m != "splice" && m != "joseph" && m != "posterior")
+      throw std::runtime_error("lio/oc_cov_mode: unknown mode " + m);
+    if (crossed && oc_cov_inflate_ > 1.0)
+      throw std::runtime_error("lio/oc_cov_mode " + m + " needs lio/oc_cov_inflate <= 1");
+  }
   nh.param<bool>  ("lio/oc_sched_from_ratio", oc_sched_from_ratio_,  false);
   nh.param<bool>  ("lio/oc_icp_cov_from_config", oc_icp_cov_from_config_, false);
   nh.param<bool>  ("lio/oc_after_plain",     oc_after_plain_,       false);
@@ -676,6 +688,7 @@ void RGBDMapper::processImu()
     stagedProcessImu();
     return;
   }
+  oc_alt_valid_ = false;  // the split modes need the staged propagation; here they reduce to joseph / splice
   // Process2() undistorts the point cloud and propagates IMU state.
   // For depth frames all curvature=0 → undistortion is identity (correct).
   p_imu->Process2(DepthMeasures, _state, feats_undistort);
@@ -703,6 +716,7 @@ void RGBDMapper::stagedProcessImu()
         V3D(m->angular_velocity.x, m->angular_velocity.y, m->angular_velocity.z)};
   };
   const bool lio = (DepthMeasures.lio_vio_flg == LIO);
+  if (lio) oc_alt_valid_ = false;
   std::vector<inertial::ImuSample> s;
   if (staged_have_last_) s.push_back(staged_last_sample_);
   if (lio)
@@ -743,6 +757,17 @@ void RGBDMapper::stagedProcessImu()
       x.bg = _state.bias_g;  x.ba = _state.bias_a;  x.g = _state.gravity;
       x.P = _state.cov;
       const auto segs = inertial::segments(s, staged_last_prop_, t_end, imu_noise_.gap_thresh);
+      if (oc_alt_valid_)
+      {
+        // split modes: the other covariance of the last projected update goes through the same propagation
+        inertial::NavState x_alt = x;
+        x_alt.P = oc_alt_cov_;
+        if (staged_inited_)
+          inertial::propagate(x_alt, segs, imu_noise_, ba_bg_est_en, gravity_est_en);
+        else
+          inertial::propagateWarmup(x_alt, segs, imu_noise_.gyr_nd, warmup_vel_rw_);
+        oc_alt_cov_ = x_alt.P;
+      }
       if (staged_inited_)
         inertial::propagate(x, segs, imu_noise_, ba_bg_est_en, gravity_est_en);
       else
@@ -757,6 +782,11 @@ void RGBDMapper::stagedProcessImu()
         // Let the biases re-converge once the window contains real motion.
         _state.cov.block<3, 3>(10, 10) += M3D::Identity() * bias_inflate_bg_ * bias_inflate_bg_;
         _state.cov.block<3, 3>(13, 13) += M3D::Identity() * bias_inflate_ba_ * bias_inflate_ba_;
+        if (oc_alt_valid_)
+        {
+          oc_alt_cov_.block<3, 3>(10, 10) += M3D::Identity() * bias_inflate_bg_ * bias_inflate_bg_;
+          oc_alt_cov_.block<3, 3>(13, 13) += M3D::Identity() * bias_inflate_ba_ * bias_inflate_ba_;
+        }
         staged_bias_inflated_ = true;
         ROS_INFO("[StagedIMU] bias covariance inflated %.1f s after initialisation",
                  t_end - staged_init_time_);
@@ -839,16 +869,21 @@ void RGBDMapper::stagedFinishInit(const V3D &g_w, const V3D &v, const V3D &bg,
   _state.vel_end = v;
   _state.bias_g  = bg;
   _state.bias_a.setZero();
-  // Keep the ICP attitude/position covariance; restart the inertial blocks (imu/init_cov_reset).
+  // Keep the ICP attitude/position covariance; restart the inertial blocks (imu/init_cov_reset).  The other covariance
+  // of a projected update (oc_alt_cov_, the next photometric prior in the split modes) gets the same restart and keeps its
+  // own pose block.
   if (init_cov_reset_)
   {
-    auto &P = _state.cov;
-    P.block<12, DIM_STATE>(7, 0).setZero();
-    P.block<DIM_STATE, 12>(0, 7).setZero();
-    P.block<3, 3>(7, 7)   = M3D::Identity() * sigma_v * sigma_v;
-    P.block<3, 3>(10, 10) = M3D::Identity() * init_sigma_bg_ * init_sigma_bg_;
-    P.block<3, 3>(13, 13) = M3D::Identity() * init_sigma_ba_ * init_sigma_ba_;
-    P.block<3, 3>(16, 16) = M3D::Identity() * sigma_g * sigma_g;
+    auto reset = [&](MD(DIM_STATE, DIM_STATE) &P) {
+      P.block<12, DIM_STATE>(7, 0).setZero();
+      P.block<DIM_STATE, 12>(0, 7).setZero();
+      P.block<3, 3>(7, 7)   = M3D::Identity() * sigma_v * sigma_v;
+      P.block<3, 3>(10, 10) = M3D::Identity() * init_sigma_bg_ * init_sigma_bg_;
+      P.block<3, 3>(13, 13) = M3D::Identity() * init_sigma_ba_ * init_sigma_ba_;
+      P.block<3, 3>(16, 16) = M3D::Identity() * sigma_g * sigma_g;
+    };
+    reset(_state.cov);
+    if (oc_alt_valid_) reset(oc_alt_cov_);
   }
   staged_inited_    = true;
   staged_init_time_ = DepthMeasures.last_lio_update_time;
@@ -1082,13 +1117,47 @@ void RGBDMapper::handleVIO()
   // vio_cov_scale_ is driven by the pose linearity score (updateLinearityScore):
   // 1× for rich 3-D trajectory, up to 3× for near-straight-line flight where
   // depth-scale observability is reduced and VIO patches are less reliable.
-  vio_manager->img_point_cov = IMG_POINT_COV * vio_cov_scale_;
+  const double cov_scale = fixed_cov_scale_ > 0.0 ? fixed_cov_scale_ : vio_cov_scale_;
+  vio_manager->img_point_cov = IMG_POINT_COV * cov_scale;
+  ROS_INFO_THROTTLE(1.0, "[VIOSCALE] t=%.3f scale=%.4f ell=%.4f",
+                    DepthMeasures.last_lio_update_time - _first_depth_time, cov_scale, linearity_score_);
+
+  // Split modes (lio/oc_cov_mode joseph_vio_splice | splice_vio_joseph): this update computes its gain from the other
+  // covariance of the last projected depth update, P_alt, and the stored covariance P then gets the Joseph form of
+  // the gain actually used.  The library stores P_alt+ = (I - K H) P_alt-, so, as in projectedCovariances(),
+  //   I - K H =: M = P_alt+ (P_alt-)^-1,   K R K^T = P_alt+ - M P_alt+,   P+ = M P M^T + K R K^T.
+  const bool alt_prior = oc_alt_valid_;
+  MD(DIM_STATE, DIM_STATE) P_stored, P_gain;
+  if (alt_prior)
+  {
+    P_stored = _state.cov;
+    P_gain = oc_alt_cov_;
+    _state.cov = P_gain;
+    oc_alt_valid_ = false;
+  }
 
   vio_manager->processFrame(
       DepthMeasures.measures.back().img,
       _pv_list,
       voxelmap_manager->voxel_map_,
       DepthMeasures.last_lio_update_time - _first_depth_time);
+
+  if (alt_prior)
+  {
+    const MD(DIM_STATE, DIM_STATE) Pp = _state.cov;
+    const MD(DIM_STATE, DIM_STATE) M = P_gain.ldlt().solve(Pp.transpose()).transpose();
+    const MD(DIM_STATE, DIM_STATE) KRK = Pp - M * Pp;
+    MD(DIM_STATE, DIM_STATE) P = M * P_stored * M.transpose() + KRK;
+    P = 0.5 * (P + P.transpose());
+    // Check line: "self" applies the same formula to P_alt and must reproduce the library's posterior to round-off;
+    // dprior and dpost are the relative differences of the two priors and of the stored posterior from the library's.
+    const MD(DIM_STATE, DIM_STATE) self = M * P_gain * M.transpose() + KRK;
+    printf("[ALTCOV] t %.3f mode %s dprior %.4e self %.4e dpost %.4e mineig %.4e\n",
+           DepthMeasures.last_lio_update_time - _first_depth_time, oc_cov_mode_.c_str(),
+           (P_gain - P_stored).norm() / P_stored.norm(), (0.5 * (self + self.transpose()) - Pp).norm() / Pp.norm(),
+           (P - Pp).norm() / Pp.norm(), Eigen::SelfAdjointEigenSolver<MD(DIM_STATE, DIM_STATE)>(P).eigenvalues().minCoeff());
+    _state.cov = P;
+  }
 
   if (imu_prop_enable)
   {
@@ -1500,13 +1569,12 @@ void RGBDMapper::updateLinearityScore()
 //         δx ← Π · (x_ekf - x_prop) + (x_prop - x_pre_icp)
 //         P  ← Π · P_ekf · Π^T + (I-Π) · P_prop · (I-Π)^T
 //
-//  This is equivalent to a Kalman gain that is zero along unobservable
-//  directions — the optimal estimator under partial observability.
-//
-//  Theorem (optimality):
-//    The OC-EKF update minimises E[‖x - x_true‖²_W] subject to the constraint
-//    that the update lies in the column space of the observability Gramian.
-//    See Zhang et al. ICRA 2016 §III-B; Tagliabue et al. RAL 2021 §IV.
+//  This is a Kalman gain that is zero along the suppressed directions. Among
+//  gains with that restriction it minimises the one-step mean-squared error of
+//  a correctly specified linear model, but it cannot improve on the unrestricted
+//  gain, and the covariance of step 6 (the splice) omits the cross terms of the
+//  projected update. See Section 4 of the paper; cf. Zhang et al. ICRA 2016,
+//  Tagliabue et al. RAL 2021.
 // ============================================================================
 
 // E11 diagnostics: the two covariances a projected update can store (the Joseph form of the projected gain and the
@@ -1538,6 +1606,21 @@ static void logCovDiag(const char *path, double t, int n_obs, double isotropy, c
          t, path, n_obs, isotropy, dp.norm(), dropped.norm(), (post.vel_end - prop.vel_end).norm(),
          (post.bias_g - prop.bias_g).norm(), (post.bias_a - prop.bias_a).norm(), D.norm(),
          es.eigenvalues().minCoeff(), es.eigenvalues().maxCoeff(), PL.norm());
+}
+
+// The covariance a projected update stores for lio/oc_cov_mode ("posterior": P_K of the unrestricted update, already
+// in cov).  The two split modes also keep the other one as alt, the prior of the next photometric update (handleVIO).
+static void storeProjectedCov(const std::string &mode, const MatState &PL, const MatState &PS, MatState &cov,
+                              MatState &alt, bool &alt_valid)
+{
+  if (mode == "posterior") return;
+  const bool joseph = (mode == "joseph" || mode == "joseph_vio_splice");
+  cov = joseph ? PL : PS;
+  if (mode == "joseph_vio_splice" || mode == "splice_vio_joseph")
+  {
+    alt = joseph ? PS : PL;
+    alt_valid = true;
+  }
 }
 
 void RGBDMapper::applyConstrainedEKF_ITPS(const SelectionInfo &info,
@@ -1695,7 +1778,7 @@ void RGBDMapper::applyConstrainedEKF_ITPS(const SelectionInfo &info,
   logCovDiag("itps", DepthMeasures.last_lio_update_time - _first_depth_time, n_obs, isotropy, dp, dp - dp_constrained,
              _state, state_prop, PL, PS);
   // "posterior": keep P_K, the covariance of the unrestricted update, with the projected correction
-  if (oc_cov_mode_ != "posterior") _state.cov = (oc_cov_mode_ == "joseph") ? PL : PS;
+  storeProjectedCov(oc_cov_mode_, PL, PS, _state.cov, oc_alt_cov_, oc_alt_valid_);
 
   // Optional: inflate covariance along unobservable translation directions
   // to signal uncertainty to the VIO layer
@@ -1848,8 +1931,8 @@ void RGBDMapper::applyConstrainedEKF_ICP(
   projectedCovariances(state_prop.cov, _state.cov, Pi_full, PL, PS);
   logCovDiag("icp", DepthMeasures.last_lio_update_time - _first_depth_time, n_obs, sigma_min, dp, dp - Pi_trans * dp,
              _state, state_prop, PL, PS);
-  if (!(oc_icp_cov_from_config_ && oc_cov_mode_ == "posterior"))
-    _state.cov = (oc_icp_cov_from_config_ && oc_cov_mode_ == "joseph") ? PL : PS;
+  storeProjectedCov(oc_icp_cov_from_config_ ? oc_cov_mode_ : std::string("splice"), PL, PS, _state.cov, oc_alt_cov_,
+                    oc_alt_valid_);
 
   if (oc_icp_cov_from_config_ && degenerate_now && oc_cov_inflate_ > 1.0)
   {

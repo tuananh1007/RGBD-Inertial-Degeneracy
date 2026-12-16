@@ -18,7 +18,7 @@
       <span class="btn btn-off" title="Under review">Paper (under review)</span>
       <a class="btn" href="https://github.com/tuananh1007/RGBD-Inertial-Degeneracy">Code</a>
       <a class="btn" href="https://huggingface.co/datasets/tuananh05253/RGBD-Inertial-Degeneracy-Field">Field recordings</a>
-      <a class="btn" href="assets/explainer_notitle.mp4">Video</a>
+      <a class="btn" href="assets/results.mp4">Video</a>
     </nav>
     <figure class="video">
       <video src="assets/explainer_notitle.mp4" poster="assets/explainer_poster.png" autoplay muted loop playsinline
@@ -36,24 +36,21 @@
 <section id="abstract">
   <div class="container narrow">
     <h2>Abstract</h2>
-    <p><strong>Purpose:</strong> Consumer depth cameras constrain motion weakly in large rooms, corridors, and
-    outdoors, and filters restrict the correction along weak directions. We ask whether such a restriction acts
-    through the projection or its stored covariance, and how point sampling, inertial weighting, and photometric
-    fusion affect RGB-D–inertial odometry.</p>
-    <p><strong>Methods:</strong> We adapt a shared-map iterated Kalman filter to consumer sensors and, guided by
-    restricted-gain theory, vary the covariance stored with a fixed projected update, the sampling policy, and the
-    noise model.</p>
-    <p><strong>Results:</strong> When a photometric update follows the projected depth update, a spliced covariance
-    raises the error under stress-test triggers by geometric-mean factors of 6 on UT-MM and 32 on OpenLORIS. On a long
-    outdoor sequence every run's error is at least 9 m. The Joseph form stays similar to the unrestricted
-    filter. With one update per frame both covariances give similar errors, and neither beats the unrestricted filter.
-    Inertial noise magnitudes and photometric fusion each lower the error substantially. Information-guided
-    quotas show no significant advantage over uniform sampling. On 18 primary sequences, three with LiDAR-rendered
-    depth and a correlated reference, all 90 main-batch runs finish under real-time playback with absolute trajectory
-    error below 0.5 m, unmatched by other online methods. Filter stages average 12–22 ms per frame on four cores.
-    The estimator diverges on 14 of 21 further sequences.</p>
-    <p><strong>Conclusion:</strong> A restricted correction should be judged with its stored covariance and the
-    updates that follow. Divergence on unseen scenes and an uncalibrated covariance limit generalization.</p>
+    <p>Small robots often rely on consumer depth cameras, whose measurement noise grows with range. In large rooms,
+    corridors, and fields, such a camera can return thousands of points and still say little about some directions
+    of motion. A common remedy is to suppress the correction of the state estimator along these weak directions, but
+    the evaluations we know of change two things at once: the correction, and the covariance stored with it. Here we
+    hold the suppression fixed in an RGB-D–inertial odometry system, vary only the stored covariance, and show that
+    it decides the outcome when a photometric update follows the suppressed depth update. If it omits the
+    correlations between suppressed and retained directions, the filter often fails: with suppression deliberately
+    triggered, the error grows 6-fold and 32-fold on two indoor benchmarks. If it keeps them, the filter performs
+    like one without suppression, and no better. Selecting points to constrain the weak directions likewise brings
+    no significant gain over uniform sampling, whereas inertial noise settings and photometric fusion matter
+    greatly. On 18 benchmark sequences, the resulting system keeps the trajectory error of all 90 runs of the main
+    batch below 0.5&nbsp;m in real time on a desktop CPU, as no other online method we tested does, yet it diverges
+    on 14 of 21 further sequences, where weak depth constraints meet little visual support. A suppressed correction
+    should therefore be judged together with its covariance and the updates that follow, and suppression alone does
+    not make odometry robust to weak geometry.</p>
   </div>
 </section>
 
@@ -76,14 +73,15 @@
   <div class="container">
     <h2>Results</h2>
     <figure class="fig">
-      <img src="assets/teaser.png" alt="(a) Normal directions of the depth points in a UT-MM frame; (b) trajectories of Ours and the Baseline on CBD_Building_02; (c) their position error along the path">
-      <figcaption>(a) A depth frame of UT-MM <code>square-1</code>: the 53,782 candidate points tinted by the direction of
-      their surface normal. Floor points dominate, only 20&nbsp;% face sideways, and the walls are about 7&nbsp;m away, so
-      the frame barely constrains lateral motion. (b) The 173&nbsp;m walk of FAST-LIVO2 <code>CBD_Building_02</code>: five
-      runs of Ours and five of the Baseline, our earlier suppression-based system, SE(3)-aligned to the LiDAR–inertial
-      reference. (c) Position error against distance: Ours stays within 0.36&nbsp;m (ATE 0.14&nbsp;m in every run); the
-      Baseline runs reach 34&nbsp;m (ATE 14.8&nbsp;m). The Baseline also differs in its inertial model and quota fill; the
-      paper's ablation isolates the projection.</figcaption>
+      <img src="assets/teaser.png" alt="Top: a UT-MM frame and the same frame with its depth points colored by normal direction; bottom: trajectories of Ours and the Baseline on CBD_Building_02 and their position error along the path">
+      <figcaption>Top left: a frame of UT-MM <code>square-1</code>. Top right: its 53,782 candidate depth points, tinted by the
+      direction their surface normals constrain: vertical (green, 72&nbsp;%), lateral (orange, 20&nbsp;%), and forward (blue,
+      8&nbsp;%). The floor dominates and the walls are about 7&nbsp;m away, so the frame barely constrains lateral motion.
+      Bottom left: the 173&nbsp;m walk of FAST-LIVO2 <code>CBD_Building_02</code> with five runs of Ours and five of the
+      Baseline, our earlier projection-based system, SE(3)-aligned to the LiDAR–inertial reference. Bottom right: position
+      error. Ours stays within 0.36&nbsp;m (ATE 0.14&nbsp;m in every run), and the Baseline ends 34&nbsp;m from the reference
+      (ATE 14.8&nbsp;m). The Baseline also differs in its inertial model and quota fill; the paper's ablation isolates the
+      projection.</figcaption>
     </figure>
       <figure class="fig">
         <img src="assets/success_curves.png" alt="Success curves: number of sequences handled below each ATE threshold, per method">
@@ -92,12 +90,25 @@
         LiDAR-rendered FAST-LIVO2 sequences. Ours reaches the top of both panels at 0.5&nbsp;m.</figcaption>
       </figure>
       <figure class="fig">
-        <img src="assets/covariance_result.png" alt="(a) Per-sequence ATE of the unrestricted filter and of the projected update with three covariances; (b) onset diagnostics on office1-4">
-        <figcaption>The covariance stored with a projected update. (a) Per-sequence mean SE(3) ATE of the unrestricted
+        <img src="assets/covariance_result.png" alt="Left: per-sequence ATE of the unrestricted filter and of the projected update with three covariances; right: onset diagnostics on office1-4">
+        <figcaption>The covariance stored with a projected update. Left: per-sequence mean SE(3) ATE of the unrestricted
         estimator and of the same projection stored with the Joseph-form covariance, the splice, and the inflated splice
-        (&alpha;&nbsp;=&nbsp;10); bars mark the median over sequences. (b) Onset on <code>office1-4</code>: speed, the
+        (&alpha;&nbsp;=&nbsp;10); bars mark the median over sequences. Right: onset on <code>office1-4</code>: speed, the
         discarded part of the correction, the splice-minus-Joseph covariance difference, and visual map points per
         photometric update.</figcaption>
+      </figure>
+      <figure class="fig">
+        <img src="assets/maps.png" alt="Maps of UT-MM ego-drive and OpenLORIS office1-4 built from the same frames with the poses of Ours, of the projection with the Joseph form, and of the projection with the splice">
+        <figcaption>The stored covariance seen in the maps: the same depth and color frames of UT-MM <code>ego-drive</code> (top)
+        and OpenLORIS <code>office1-4</code> (bottom), placed with the poses of run 1 of each configuration. Solid line: the
+        run; dashed line: the reference; scale bar: 2&nbsp;m. The middle and right columns differ only in the covariance
+        stored with the projected update.</figcaption>
+      </figure>
+      <figure class="fig">
+        <video src="assets/results.mp4" poster="assets/results_poster.jpg" controls muted playsinline preload="none" style="width:100%"
+               aria-label="Recordings next to the estimates as they unfold"></video>
+        <figcaption>Recordings next to the estimates as they unfold: the benchmarks, the maps under the two stored
+        covariances, two field flights, and a long corridor on which the estimator diverges.</figcaption>
       </figure>
   </div>
 </section>
@@ -105,7 +116,7 @@
 <section id="data" class="alt">
   <div class="container narrow">
     <h2>Field recordings</h2>
-    <p>Twelve recordings from the LiDAR-free platform that motivates the paper: a RealSense D455 and its BMI055 IMU,
+    <p>Recordings of twelve flights of the LiDAR-free UAV that motivates the paper: a RealSense D455 and its BMI055 IMU,
     logged on an NVIDIA Jetson Orin NX (color and depth at 30&nbsp;Hz, IMU at 200&nbsp;Hz), as ROS&nbsp;1 bags. They have
     vibration-contaminated IMU data and no external reference. Released under CC&nbsp;BY&nbsp;4.0 on
     <a href="https://huggingface.co/datasets/tuananh05253/RGBD-Inertial-Degeneracy-Field">Hugging Face</a>.</p>
@@ -140,10 +151,10 @@
     <a href="https://github.com/tuananh1007/RGBD-Inertial-Degeneracy">GitHub</a> under the GPL v2.</p>
 <pre><code>git clone https://github.com/tuananh1007/RGBD-Inertial-Degeneracy.git
 cd RGBD-Inertial-Degeneracy
-docker build -t rgbd-inertial:v1.2 .
+docker build -t rgbd-inertial:v1.3 .
 python3 scripts/convert_utmm.py square-1.bag data/utmm/square-1_d455.bag
 BASE_CFG=utmm.yaml CAM_CFG=camera_utmm.yaml bash scripts/run_sequences.sh \
-  $PWD/results/utmm $PWD/data/utmm rgbd-inertial:v1.2 s_ours_lin 1 1 square-1
+  $PWD/results/utmm $PWD/data/utmm rgbd-inertial:v1.3 s_ours_lin 1 1 square-1
 python3 scripts/evaluate_runs.py results/utmm data/utmm</code></pre>
   </div>
 </section>

@@ -1,0 +1,21 @@
+# s_ours_lin with depth/itps_quota equal: each occupied normal-direction bin gets an equal share
+# of the budget (a bin with fewer candidates keeps all and passes the rest on), split over its range cells by count;
+# no boost.  The classic normal-space allocation, on the selector's direction bins.
+imu:
+  init_mode: staged
+  bias_inflate_after: 1000000.0
+lio:
+  dtf_mode: plain
+depth:
+  info_select_en: true
+  itps_min_candidates: 1000
+  itps_fill: strided
+  itps_quota: equal
+local_map:
+  lv_update_interval: 1000000000
+debug:
+  linearity_window: 1000000000
+common:
+  img_en: 1
+evo:
+  pose_output_en: true

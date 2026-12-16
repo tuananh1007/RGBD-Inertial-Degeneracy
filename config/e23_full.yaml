@@ -1,0 +1,20 @@
+# s_lin_info10 with dtf_mode full: the weak rotation directions (marginal eigenvalue ratio
+# below 0.10) are removed as well as the weak translation directions.
+imu:
+  init_mode: staged
+  bias_inflate_after: 1000000.0
+lio:
+  dtf_mode: full
+  dtf_thresh: 0.10
+depth:
+  info_select_en: true
+  itps_min_candidates: 1000
+  itps_fill: strided
+local_map:
+  lv_update_interval: 1000000000
+debug:
+  linearity_window: 1000000000
+common:
+  img_en: 1
+evo:
+  pose_output_en: true

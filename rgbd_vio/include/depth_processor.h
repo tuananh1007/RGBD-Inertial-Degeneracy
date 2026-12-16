@@ -168,6 +168,9 @@ public:
   bool   itps_uniform_random; // ablation: keep each candidate with probability K / candidates instead of the cell budgets
   std::string itps_fill;      // ablation: how a cell budget is filled: "raster" (first candidates in row order),
                               // "random" (each kept with probability budget / count), "strided" (evenly over the cell)
+  std::string itps_quota;     // ablation: cell budgets "count" (candidate count x direction boost) or "equal" (equal
+                              // share per occupied direction bin, capped at its candidates with the rest passed on,
+                              // split over its range cells by count; no boost)
   double inject_lateral_keep; // ablation (degeneracy injection): keep this fraction of the ITPS candidates whose normal
                               // is lateral (camera +-x), evenly spaced in scan order; 1 = off
 

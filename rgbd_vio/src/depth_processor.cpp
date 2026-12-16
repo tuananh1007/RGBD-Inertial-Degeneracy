@@ -73,6 +73,7 @@ DepthProcessor::DepthProcessor()
       itps_min_candidates(0),
       itps_uniform_random(false),
       itps_fill("raster"),
+      itps_quota("count"),
       inject_lateral_keep(1.0),
       camera_info_received(false),
       width(0), height(0),
@@ -393,8 +394,38 @@ void DepthProcessor::processITPS(const cv::Mat &depth_img,
     }
   }
 
+  if (itps_quota == "equal")
+  {
+    // Equal share of target_points per occupied direction bin; a bin with fewer candidates than its share keeps them
+    // all and passes the rest on to the other bins.  Each bin's share is split over its range cells by count.
+    std::vector<int> dir_count(D, 0);
+    for (int cell = 0; cell < n_cells; cell++) dir_count[cell / R] += cell_count[cell];
+    std::vector<double> dir_quota(D, 0.0);
+    std::vector<bool> open(D);
+    int n_open = 0;
+    for (int d = 0; d < D; d++) { open[d] = dir_count[d] > 0; n_open += open[d]; }
+    double left = target_points;
+    while (n_open > 0)
+    {
+      const double share = left / n_open;
+      bool capped = false;
+      for (int d = 0; d < D; d++)
+        if (open[d] && dir_count[d] <= share)
+        {
+          dir_quota[d] = dir_count[d]; left -= dir_count[d]; open[d] = false; n_open--; capped = true;
+        }
+      if (capped) continue;
+      for (int d = 0; d < D; d++)
+        if (open[d]) dir_quota[d] = share;
+      break;
+    }
+    for (int cell = 0; cell < n_cells; cell++)
+      if (cell_count[cell] > 0)
+        cell_budget[cell] = std::min(cell_count[cell], std::max(1,
+            (int)std::round(dir_quota[cell / R] * cell_count[cell] / dir_count[cell / R])));
+  }
   // Normalise to target_points total, ensuring at least 1 per non-empty cell
-  if (total_weight > 0)
+  else if (total_weight > 0)
   {
     double scale = (double)target_points / total_weight;
     int allocated = 0;
