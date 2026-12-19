@@ -126,9 +126,10 @@ def main():
             ax.plot(tr[:, 0], tr[:, 1], color=PS.PALETTE['baseline' if i == 2 else 'ours_variant' if i else 'ours'], lw=1.4, path_effects=halo('w', 2.6), zorder=3)
             ax.set_xlim(b[0], b[1]); ax.set_ylim(b[2], b[3]); ax.set_xticks([]); ax.set_yticks([]); ax.spines[:].set_visible(True)
             if r == 0:
-                ax.annotate(NAMES[i], (0.5, 1), xytext=(0, 3), xycoords='axes fraction', textcoords='offset points', ha='center', va='bottom', fontsize=8)
+                ax.annotate(NAMES[i], (0.5, 1), xytext=(0, 3), xycoords='axes fraction', textcoords='offset points', ha='center', va='bottom')
             if i == 0:                                # 2 m scale bar
                 ax.plot([b[0] + 0.4, b[0] + 2.4], [b[2] + 0.4] * 2, color='k', lw=2.2, solid_capstyle='butt', path_effects=halo('w', 4), zorder=5)
+                ax.annotate('2 m', (b[0] + 1.4, b[2] + 0.4), xytext=(0, 3), textcoords='offset points', ha='center', va='bottom', path_effects=halo('w', 2.5), zorder=6)
         y -= hs[r] + gap
     fig.savefig(out, dpi=300); fig.savefig(str(Path(out).with_suffix('.png')), dpi=200)
     print('wrote', out)

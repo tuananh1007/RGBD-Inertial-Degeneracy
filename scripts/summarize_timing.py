@@ -40,6 +40,25 @@ def parse(log):
     return np.array(sel), np.array(lio), np.array(vio)
 
 
+def frame_total(log):
+    """Per-frame sum: selection + LIO update + the VIO update that follows it in the log (none: 0).
+    Frames without a depth update are left out: selections that return no point, and the frames of the inertial
+    initialization at the start (selections and updates are aligned at the end of the log, which the node reaches
+    with an empty queue)."""
+    sel, tot = [], []
+    for line in open(log, errors='replace'):
+        line = ANSI.sub('', line)
+        if line.startswith('[Timing] depth selection'):
+            if int(line.split()[5]) > 0:
+                sel.append(float(line.split()[3]))
+        elif '| Total (current)' in line:
+            tot.append(float(line.split('|')[2]))
+        elif '| Current Total Time' in line and tot:
+            tot[-1] += float(line.split('|')[2])
+    n = min(len(sel), len(tot))
+    return np.array(sel[len(sel) - n:]) + np.array(tot[len(tot) - n:])
+
+
 def ms(x):
     return f'{1e3 * x.mean():6.1f} {1e3 * np.percentile(x, 95):6.1f} {1e3 * x.max():7.1f}' if len(x) else f"{'--':>6s} {'--':>6s} {'--':>7s}"
 
@@ -74,8 +93,7 @@ def main():
         n = min(len(sel), len(lio))
         if n == 0:
             continue
-        # one depth frame = selection + LIO; each image frame adds a VIO update (same rate here)
-        tot = sel[:n] + lio[:n] + (np.resize(vio, n) if len(vio) else 0.0)
+        tot = frame_total(log)
         period = PERIOD_S.get(ds, 1 / 30)
         over = 100 * np.mean(tot > period)
         print(f'{ds:17s} {var:16s} {seq:16s} | {ms(sel):>26s} | {ms(lio):>22s} | {ms(vio):>22s} | '

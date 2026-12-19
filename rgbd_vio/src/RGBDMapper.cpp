@@ -424,6 +424,7 @@ void RGBDMapper::depth_cbk(const sensor_msgs::ImageConstPtr &depth_msg)
     ROS_ERROR("[RGBDMapper] Depth time loop-back, clearing buffer.");
     depth_cloud_buffer.clear();
     depth_time_buffer.clear();
+    depth_info_buffer.clear();
   }
 
   // Convert ROS depth image → OpenCV Mat
@@ -437,8 +438,8 @@ void RGBDMapper::depth_cbk(const sensor_msgs::ImageConstPtr &depth_msg)
 
   PointCloudXYZI::Ptr cloud(new PointCloudXYZI());
   const double t_sel = omp_get_wtime();
-  depth_proc->process(depth_cv, cv::Mat(), cur_time, cloud,
-                      &last_selection_info_);
+  SelectionInfo info;   // queued with its cloud: the update of a frame must not read a later frame's selection
+  depth_proc->process(depth_cv, cv::Mat(), cur_time, cloud, &info);
   printf("[Timing] depth selection %.6f s, %zu points\n", omp_get_wtime() - t_sel, cloud->size());
 
   if (!cloud || cloud->empty())
@@ -450,6 +451,7 @@ void RGBDMapper::depth_cbk(const sensor_msgs::ImageConstPtr &depth_msg)
   mtx_buffer.lock();
   depth_cloud_buffer.push_back(cloud);
   depth_time_buffer.push_back(cur_time);
+  depth_info_buffer.push_back(info);
   last_timestamp_depth = cur_time;
   mtx_buffer.unlock();
   sig_buffer.notify_all();
@@ -614,6 +616,8 @@ bool RGBDMapper::sync_packages(LidarMeasureGroup &meas)
     PointCloudXYZI::Ptr cloud = depth_cloud_buffer.front();
     depth_cloud_buffer.pop_front();
     depth_time_buffer.pop_front();
+    last_selection_info_ = depth_info_buffer.front();
+    depth_info_buffer.pop_front();
     mtx_buffer.unlock();
 
     if (!cloud || cloud->size() <= 1) return false;

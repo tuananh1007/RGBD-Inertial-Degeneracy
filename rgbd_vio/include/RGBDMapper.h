@@ -260,6 +260,7 @@ public:
   // ---- Buffers -----------------------------------------------------------
   deque<PointCloudXYZI::Ptr> depth_cloud_buffer;
   deque<double>               depth_time_buffer;
+  deque<SelectionInfo>        depth_info_buffer;   // selection information of each queued cloud
   deque<sensor_msgs::Imu::ConstPtr> imu_buffer;
   deque<cv::Mat>              img_buffer;
   deque<double>               img_time_buffer;
@@ -353,7 +354,7 @@ public:
   //                     (λ_i / λ_max < thresh → unobservable)
   // oc_cov_inflate_:    inflation factor for covariance along unobs. dirs
   // ========================================================================
-  SelectionInfo last_selection_info_;                      // per-frame ITPS output
+  SelectionInfo last_selection_info_;                      // ITPS output of the frame being updated
   bool    oc_ekf_en_                  = true;  // enable OC-EKF (default: true)
   double  oc_lambda_thresh_           = 0.05;  // base eigenvalue ratio for observability
   double  oc_lambda_lo_               = 0.01;  // adaptive thresh lower bound (well-conditioned)

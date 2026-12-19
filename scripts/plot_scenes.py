@@ -64,7 +64,7 @@ def main():
             valid = ((depth > 0.05) & (depth <= zmax)).mean()
             print(f'{label:20s} {rec.split("/")[-1]} t={t}: {100 * valid:.0f}% of the depth pixels within {zmax} m')
             x = edge + i * (w + gap)
-            fig.text((x + w / 2) / PS.TEXT, (y + 0.045) / H, label, ha='center', va='bottom', fontsize=8)
+            fig.text((x + w / 2) / PS.TEXT, (y + 0.045) / H, label, ha='center', va='bottom')
             for j, im in enumerate((crop(color), crop(depth_image(depth, zmax, valid < 0.1)))):
                 ax = fig.add_axes([x / PS.TEXT, (y - (j + 1) * h - j * 0.03) / H, w / PS.TEXT, h / H])
                 ax.imshow(im, interpolation='antialiased' if j == 0 else 'nearest', aspect='auto')

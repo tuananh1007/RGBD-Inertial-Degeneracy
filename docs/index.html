@@ -38,17 +38,17 @@
     <h2>Abstract</h2>
     <p>Small robots often rely on consumer depth cameras, whose measurement noise grows with range. In large rooms,
     corridors, and fields, such a camera can return thousands of points and still say little about some directions
-    of motion. A common remedy is to suppress the correction of the state estimator along these weak directions, but
-    the evaluations we know of change two things at once: the correction, and the covariance stored with it. Here we
-    hold the suppression fixed in an RGB-D–inertial odometry system, vary only the stored covariance, and show that
-    it decides the outcome when a photometric update follows the suppressed depth update. If it omits the
+    of motion. A common remedy suppresses the correction of the state estimator along these weak directions, but the
+    evaluations we know of change two things at once: the correction, and the covariance stored with it. We hold the
+    suppression fixed in an RGB-D–inertial odometry system, vary only the stored covariance, and find that in this
+    system it decides the outcome when a photometric update follows the suppressed depth update. If it omits the
     correlations between suppressed and retained directions, the filter often fails: with suppression deliberately
-    triggered, the error grows 6-fold and 32-fold on two indoor benchmarks. If it keeps them, the filter performs
-    like one without suppression, and no better. Selecting points to constrain the weak directions likewise brings
-    no significant gain over uniform sampling, whereas inertial noise settings and photometric fusion matter
-    greatly. On 18 benchmark sequences, the resulting system keeps the trajectory error of all 90 runs of the main
-    batch below 0.5&nbsp;m in real time on a desktop CPU, as no other online method we tested does, yet it diverges
-    on 14 of 21 further sequences, where weak depth constraints meet little visual support. A suppressed correction
+    triggered, the error grows 11-fold and 32-fold on two indoor benchmarks. If it keeps them, the filter performs
+    like one without suppression, and no better. Selecting points to constrain the weak directions brings no
+    significant gain over uniform sampling, whereas inertial noise settings and photometric fusion matter greatly.
+    On 18 benchmark sequences, the resulting system keeps the trajectory error of all 90 runs of the main batch
+    below 0.5&nbsp;m in real time on a desktop CPU, unlike any other online method we tested. Yet it diverges on 14
+    of 21 further sequences, where weak depth constraints meet little visual support. A suppressed correction
     should therefore be judged together with its covariance and the updates that follow, and suppression alone does
     not make odometry robust to weak geometry.</p>
   </div>
@@ -90,12 +90,12 @@
         LiDAR-rendered FAST-LIVO2 sequences. Ours reaches the top of both panels at 0.5&nbsp;m.</figcaption>
       </figure>
       <figure class="fig">
-        <img src="assets/covariance_result.png" alt="Left: per-sequence ATE of the unrestricted filter and of the projected update with three covariances; right: onset diagnostics on office1-4">
-        <figcaption>The covariance stored with a projected update. Left: per-sequence mean SE(3) ATE of the unrestricted
-        estimator and of the same projection stored with the Joseph-form covariance, the splice, and the inflated splice
-        (&alpha;&nbsp;=&nbsp;10); bars mark the median over sequences. Right: onset on <code>office1-4</code>: speed, the
-        discarded part of the correction, the splice-minus-Joseph covariance difference, and visual map points per
-        photometric update.</figcaption>
+        <img src="assets/covariance_result.png" alt="Left: error relative to the unrestricted filter for the projected update with three stored covariances, on UT-MM and the office; right: onset of the failure on office1-4">
+        <figcaption>The covariance stored with a projected update. Left: error relative to the unrestricted filter of
+        the same batch, for the same projection stored with the Joseph-form covariance, the splice, and the inflated
+        splice (&alpha;&nbsp;=&nbsp;10): geometric mean over the sequences of a group with its 95&nbsp;% interval, and the
+        runs above 1&nbsp;m. Right: onset of the failure on <code>office1-4</code>: speed, and the visual map points
+        retrieved by each photometric update.</figcaption>
       </figure>
       <figure class="fig">
         <img src="assets/maps.png" alt="Maps of UT-MM ego-drive and OpenLORIS office1-4 built from the same frames with the poses of Ours, of the projection with the Joseph form, and of the projection with the splice">
@@ -151,10 +151,10 @@
     <a href="https://github.com/tuananh1007/RGBD-Inertial-Degeneracy">GitHub</a> under the GPL v2.</p>
 <pre><code>git clone https://github.com/tuananh1007/RGBD-Inertial-Degeneracy.git
 cd RGBD-Inertial-Degeneracy
-docker build -t rgbd-inertial:v1.3 .
+docker build -t rgbd-inertial:v1.4 .
 python3 scripts/convert_utmm.py square-1.bag data/utmm/square-1_d455.bag
 BASE_CFG=utmm.yaml CAM_CFG=camera_utmm.yaml bash scripts/run_sequences.sh \
-  $PWD/results/utmm $PWD/data/utmm rgbd-inertial:v1.3 s_ours_lin 1 1 square-1
+  $PWD/results/utmm $PWD/data/utmm rgbd-inertial:v1.4 s_ours_lin 1 1 square-1
 python3 scripts/evaluate_runs.py results/utmm data/utmm</code></pre>
   </div>
 </section>

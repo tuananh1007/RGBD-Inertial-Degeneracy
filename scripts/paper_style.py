@@ -2,8 +2,8 @@
 Matplotlib settings shared by the figure scripts, in the house style of figures4papers
 (github.com/ChenLiu-1996/figures4papers): sans-serif text with Helvetica's metrics (Liberation Sans, a TrueType
 font; the OpenType Nimbus Sans embeds as a malformed CID font in matplotlib's Type 42 output), kept as editable text
-objects in the PDF (Type 42, not outlines), sizes matching the paper's footnotesize, the two paper widths in inches,
-and one color per role for every figure.
+objects in the PDF (Type 42, not outlines), the two paper widths in inches, one text size for every figure (9 pt, the
+paper's caption size, whose x-height equals that of the 10 pt Times text; tick labels 8.5 pt), and one color per role.
 """
 import matplotlib
 
@@ -31,8 +31,8 @@ matplotlib.rcParams.update({
     'mathtext.bf': 'Liberation Sans:bold', 'mathtext.bfit': 'Liberation Sans:bold:italic',
     'mathtext.sf': 'Liberation Sans',
     'pdf.fonttype': 42, 'ps.fonttype': 42,
-    'font.size': 8, 'axes.titlesize': 8, 'axes.labelsize': 8,
-    'xtick.labelsize': 7, 'ytick.labelsize': 7, 'legend.fontsize': 7,
+    'font.size': 9, 'axes.titlesize': 9, 'axes.labelsize': 9,
+    'xtick.labelsize': 8.5, 'ytick.labelsize': 8.5, 'legend.fontsize': 9,
     'axes.linewidth': 0.6, 'lines.linewidth': 1.0,
     'axes.spines.top': False, 'axes.spines.right': False, 'legend.frameon': False,
 })
