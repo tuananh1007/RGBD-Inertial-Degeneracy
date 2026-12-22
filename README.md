@@ -14,7 +14,7 @@ selected for geometric diversity (ITPS, with a depth-bin fallback for sparse dep
 continuous-time noise densities, a staged initialization, and gravity as a state, and photometric updates on map
 points are fused in the same filter. It runs on ROS Noetic, on the CPU.
 
-<p align="center"><img src="docs/assets/overview.png" width="860" alt="Overview of the estimator: depth, color, and IMU inputs, the three front-end stages, the iterated error-state Kalman filter, and the voxel map"></p>
+<p align="center"><img src="docs/assets/framework.png" width="860" alt="Overview of the estimator: IMU data, selected depth points, and image patches feed the propagation, the depth update, and the photometric update of one iterated error-state Kalman filter on a shared voxel map"></p>
 
 ## Contents
 
@@ -39,8 +39,9 @@ desktop CPU cores. With stress-test triggers, storing the spliced covariance of 
 per-sequence error by geometric-mean factors of 11 on UT-MM and 32 on OpenLORIS-Scene and diverges in every run of a
 long outdoor sequence, whereas the same projection with the Joseph-form covariance has errors similar to the
 unrestricted filter. With the photometric update off on UT-MM, and in upstream FAST-LIO2 on seven sequences, the two
-covariances no longer separate clearly, so the stored covariance is decisive only when a further update uses it. The estimator fails on several additional scenes (long corridors, a crop row, the
-OpenLORIS-Scene market, and the ROVER garden recordings), and its reported covariance is not calibrated; the paper and
+covariances no longer separate clearly, so the stored covariance is decisive only when a further update uses it: on the
+two indoor benchmarks the large errors follow the covariance from which the next photometric update takes its gain. The
+estimator fails on several additional scenes (long corridors, a crop row, the OpenLORIS-Scene market, and the ROVER garden recordings), and its reported covariance is not calibrated; the paper and
 its supplement report these cases.
 
 <p align="center"><img src="docs/assets/success_curves.png" width="420" alt="Success curves of all methods on the 18 primary sequences"></p>
