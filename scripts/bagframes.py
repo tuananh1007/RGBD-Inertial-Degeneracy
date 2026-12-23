@@ -28,3 +28,32 @@ def at(path, times, half=0.12):
             if len(got) == 2: out.append((got['color'][0], got['color'][1], got['depth'][1]))
             else: print('missing', path, t, list(got))
     return out
+
+def at_depth_time(path, t, half=0.12, max_delta_ms=50):
+    """Keep the depth panel at the requested bag time and match RGB by sensor header time.
+
+    Return the two original ROS messages so that callers can check the time offset
+    before decoding. The existing at() interface remains unchanged for other figures.
+    """
+    def header_ns(m):
+        return m.header.stamp.sec * 10**9 + m.header.stamp.nanosec
+
+    with Reader(path) as bag:
+        start = bag.start_time + int((t - half) * 1e9) if t > half else None
+        stop = bag.start_time + int((t + half) * 1e9)
+        depth_raw = min(bag.messages(connections=conns(bag, 'depth'), start=start, stop=stop),
+                        key=lambda r: abs((r[1] - bag.start_time) / 1e9 - t), default=None)
+        if depth_raw is None:
+            raise ValueError(f'No depth frame for {path} at {t} s')
+        conn, _, raw = depth_raw
+        depth = TS.deserialize_ros1(raw, conn.msgtype)
+        color = None
+        best = float('inf')
+        for conn, _, raw in bag.messages(connections=conns(bag, 'color'), start=start, stop=stop):
+            candidate = TS.deserialize_ros1(raw, conn.msgtype)
+            delta = abs(header_ns(candidate) - header_ns(depth))
+            if delta < best:
+                best, color = delta, candidate
+        if color is None or best >= max_delta_ms * 1e6:
+            raise ValueError(f'No synchronized color frame for {path} at {t} s')
+        return color, depth

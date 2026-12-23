@@ -13,16 +13,16 @@ Key differences vs LiDAR:
   - RGB colour available                 →  stored in normal_x/y/z as float R/G/B
 
 Information-Theoretic Point Selection (ITPS):
-  When info_select_en = true, the processor replaces heuristic depth binning
-  with a principled E-optimal point selection that maximises the minimum
-  eigenvalue of the translational Fisher Information Matrix (FIM).  Each
-  candidate point's information contribution depends on (a) its surface
-  normal direction, which determines which state DOFs it constrains, and
-  (b) its depth-dependent measurement noise.  The algorithm bins candidates
-  by normal direction AND depth range, then allocates per-bin budgets to
-  equalise information across the six principal constraint directions.
-  This unifies depth-stratified sampling, degeneracy detection, and VIO
-  covariance adaptation into a single optimisation objective.
+  When info_select_en = true, the processor replaces depth binning with
+  quotas over (normal direction, depth range) cells and a boost toward the
+  weakest eigen-direction of the translational Fisher Information Matrix
+  (FIM) of the candidates.  Each candidate point's information contribution
+  depends on (a) its surface normal direction, which determines which state
+  DOFs it constrains, and (b) its depth-dependent measurement noise.  The
+  boost is a heuristic step toward the E-optimal criterion (the largest
+  minimum eigenvalue), not a solver of it; in the paper's comparisons the
+  information-guided allocation shows no significant advantage over a
+  uniform draw of the same budget.
 
   Reference theory:
     - Pukelsheim (1993), Optimal Design of Experiments, Chapter 9 (E-optimality)
@@ -144,7 +144,7 @@ public:
   //    Assign the pixel to a (normal-direction, depth-range) bin.
   //    Accumulate the per-bin aggregate FIM.
   //
-  //  Pass 2 — Budget allocation (E-optimal rebalancing):
+  //  Pass 2 — Budget allocation (heuristic boost toward the weakest direction):
   //    Compute the total FIM from all candidates.  Eigendecompose to find the
   //    weakest constraint direction v₃.  Boost the budget for normal-direction
   //    bins whose normals are aligned with v₃.  This steers point selection
@@ -153,11 +153,10 @@ public:
   //  Pass 3 — Selection:
   //    Re-iterate the depth image (or use cached candidates).  Accept each
   //    pixel into its (dir, depth) bin until the bin's adjusted budget is met.
-  //    Points are accepted in order of decreasing information weight w = 1/σ²
-  //    (i.e. closer points first within each bin, since σ ∝ z).
+  //    Within a bin the order is set by itps_fill: raster order, a random
+  //    subset, or a regular stride over the bin's candidates.
   //
-  //  Complexity: O(H·W) per frame (three passes, no sorting needed thanks to
-  //  the monotonic relationship between depth and information weight).
+  //  Complexity: O(H·W) per frame (three passes, no sorting).
   //
   bool   info_select_en;      // enable ITPS (default: true)
   double noise_frac;          // D455 depth noise as fraction of range, default 0.01

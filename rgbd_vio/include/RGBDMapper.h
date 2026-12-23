@@ -101,8 +101,9 @@ public:
 
   // ---- Observability-Constrained EKF (OC-EKF) --------------------------------
   //
-  // Replaces heuristic Tikhonov suppression with a principled constrained-EKF
-  // formulation.  The key idea (Zhang et al., 2016; Hinduja et al., 2019):
+  // Projection of the depth correction onto the well-observed translation
+  // subspace ("OC-EKF" in the parameter and log names).  It replaces the earlier
+  // Tikhonov suppression.  The idea (Zhang et al., 2016; Hinduja et al., 2019):
   //
   //   The ICP measurement Jacobian H ∈ R^{N×6} has column rank ≤ 6.  When the
   //   scene geometry is degenerate (e.g. tunnel, flat wall), some translational
@@ -128,11 +129,14 @@ public:
   //   space (identity for IMU bias/gravity states that are propagated, not
   //   observed by ICP).
   //
-  //   The state covariance is updated as:
-  //     P_constrained = Π_full · P_ekf · Π_full^T + (I - Π_full) · P_prop · (I - Π_full)^T
+  //   The stored covariance is set by lio/oc_cov_mode.  The default, "splice", is
+  //     P_splice = Π_full · P_ekf · Π_full^T + (I - Π_full) · P_prop · (I - Π_full)^T
   //
-  //   This preserves the propagated (IMU) uncertainty along unobservable
-  //   directions while incorporating the ICP correction along observable ones.
+  //   It keeps the propagated (IMU) uncertainty along the suppressed directions
+  //   but omits their cross-covariance with the retained ones, so it is not the
+  //   covariance of the projected estimate and need not be conservative.
+  //   "joseph" stores that covariance (the Joseph form with the projected gain),
+  //   and "posterior" keeps P_ekf.
   //
   // Two entry points:
   //   applyConstrainedEKF_ITPS()  — uses the depth-front-end FIM (preferred)

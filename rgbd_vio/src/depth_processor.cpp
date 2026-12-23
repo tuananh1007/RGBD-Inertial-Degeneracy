@@ -15,32 +15,32 @@ The translational Fisher Information Matrix (FIM) is
 
 where σᵢ is the depth-dependent noise at point i.  The smallest eigenvalue
 λ_min(F) bounds the worst-case positional uncertainty.  Maximising λ_min
-is the E-optimality criterion (Pukelsheim 1993), and directly prevents
-degenerate configurations where one translational DOF is unobservable.
+is the E-optimality criterion (Pukelsheim 1993).
 
 Algorithm (ITPS)
 ----------------
-Exact E-optimal subset selection is NP-hard.  We use a two-stage
-approximation that is O(H·W) and empirically achieves near-isotropic FIM:
+Exact E-optimal subset selection is NP-hard, and ITPS does not solve it.
+It is an O(H·W) heuristic of three stages that moves part of the budget
+toward the weakest direction; selection cannot add information that the
+candidates lack:
 
   Stage 1: Aggregate information census.
     For each valid candidate pixel, compute surface normal nᵢ from depth
     gradients and information weight wᵢ = 1/σᵢ².  Assign to a
     (direction bin d, depth bin r) cell.  Accumulate per-cell FIM and count.
 
-  Stage 2: E-optimal budget allocation.
+  Stage 2: Budget allocation with a boost toward the weakest direction.
     Compute the aggregate FIM from all candidates.  Eigendecompose to find
     the weakest direction v₃.  Allocate more points to direction bins
     whose normals are aligned with v₃, proportionally to the information
-    deficit ratio (λ₁/λ₃ − 1).  This is a closed-form approximation to one
-    step of the Frank–Wolfe algorithm on the E-optimal design problem.
+    deficit ratio (λ₁/λ₃ − 1).  This is a heuristic boost, not a step of
+    an E-optimal design solver.
 
   Stage 3: Greedy selection.
     Re-scan the depth image.  Accept each valid pixel into its (d,r) cell
-    until the cell budget is met.  Within each cell, points are visited in
-    raster order; since σ ∝ z, the information weight decreases monotonically
-    with depth, and raster order naturally favours high-weight (close) points
-    within each depth bin.
+    until the cell budget is met.  Within each cell the order is set by
+    itps_fill: raster order, a random subset, or a regular stride over the
+    cell's candidates.
 
 Complexity: O(H·W) — three passes over the image, O(1) eigendecomposition
 of the 3×3 FIM, O(D·R) budget allocation with D=6 direction and R depth bins.
@@ -330,7 +330,7 @@ void DepthProcessor::processITPS(const cv::Mat &depth_img,
   }
 
   // ------------------------------------------------------------------
-  //  Stage 2: E-optimal budget allocation
+  //  Stage 2: budget allocation with a boost toward the weakest direction
   // ------------------------------------------------------------------
   //
   //  Eigendecompose the aggregate FIM to find the information geometry.
@@ -450,9 +450,8 @@ void DepthProcessor::processITPS(const cv::Mat &depth_img,
   //  remaining budget.  If so, we emit the point and decrement the
   //  cell counter.
   //
-  //  Within each cell, points are visited in raster order.  Since σ ∝ z
-  //  and the depth bins are narrow, this naturally produces high-weight
-  //  selections (close points come first for a given depth range).
+  //  Within each cell, itps_fill sets the order: raster order (the default),
+  //  a random subset, or a regular stride over the cell's candidates.
 
   std::vector<int> cell_accepted(n_cells, 0);
   std::vector<long long> cell_seen(n_cells, 0);   // itps_fill "strided": candidates of the cell visited so far

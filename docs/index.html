@@ -38,7 +38,7 @@
   <div class="container narrow">
     <h2>Abstract</h2>
     <p>Small robots often rely on consumer depth cameras, whose measurement noise grows with range. In large rooms,
-    corridors, and fields, such a camera can return thousands of points and still say little about some directions
+    corridors, and fields, such a camera can return thousands of points yet say little about some directions
     of motion. A common remedy suppresses the correction of the state estimator along these weak directions, but the
     evaluations we know of change the correction and its stored covariance together. Here we hold the suppression
     rule fixed in an RGB-D–inertial odometry filter and vary only the stored covariance. We show that, in this
@@ -49,7 +49,7 @@
     more than the one that is stored. Selecting points to constrain the weak directions brings no significant gain
     over uniform sampling, whereas inertial noise settings and photometric fusion matter greatly. In real time on a
     desktop CPU, the filter without suppression keeps the trajectory error of all 90 primary runs of the main batch
-    below 0.5&nbsp;m, unlike any other online method we tested. Yet it diverges on 14 of 21 further sequences. A
+    below 0.5&nbsp;m, unlike any other online method tested. Yet it diverges on 14 of 21 further sequences. A
     suppressed correction should therefore be judged together with its covariance and the updates that follow, and
     suppression alone does not make odometry robust to weak geometry.</p>
   </div>
