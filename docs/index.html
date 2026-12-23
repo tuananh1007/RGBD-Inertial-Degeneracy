@@ -43,9 +43,9 @@
     evaluations we know of change the correction and its stored covariance together. Here we hold the suppression
     rule fixed in an RGB-D–inertial odometry filter and vary only the stored covariance. We show that, in this
     filter, the covariance decides the outcome when a photometric update follows the suppressed depth update. With
-    suppression deliberately triggered, omitting the correlations between suppressed and retained directions raises
-    the trajectory error 11-fold and 32-fold over the filter without suppression on two indoor benchmarks, and
-    keeping them leaves it close to that filter. The failures follow the covariance that the photometric gain reads
+    suppression deliberately triggered on two indoor benchmarks, omitting the correlations between suppressed and
+    retained directions puts the trajectory error above 1&nbsp;m in 51 of 75 runs, against one run when they are kept
+    and one without suppression. The failures follow the covariance that the photometric gain reads
     more than the one that is stored. Selecting points to constrain the weak directions brings no significant gain
     over uniform sampling, whereas inertial noise settings and photometric fusion matter greatly. In real time on a
     desktop CPU, the filter without suppression keeps the trajectory error of all 90 primary runs of the main batch
@@ -75,15 +75,16 @@
   <div class="container">
     <h2>Results</h2>
     <figure class="fig">
-      <img src="assets/teaser_covariance.png" alt="Left: a UT-MM frame, half of it with its depth points colored by normal direction. Right: two trajectories on ego-drive with the same projection rule, the Joseph form close to the reference and the splice leaving the view. Bottom: the two stored covariances and the runs above 1 m on UT-MM and in the OpenLORIS office">
+      <img src="assets/teaser_covariance.png" alt="Left: a UT-MM frame, half of it with its depth points colored by normal direction. Right: two trajectories on ego-drive with the same projection rule, the Joseph form close to the reference and the splice leaving the view. Bottom: the two stored covariances and, for the Joseph form, the splice, and the filter without suppression, the runs above 1 m on UT-MM and in the OpenLORIS office">
       <figcaption>Depth degeneracy and the covariance stored with a suppressed correction. (a) A frame of UT-MM
       <code>square-1</code> with its 53,782 candidate depth points tinted by the direction their surface normals
       constrain. The floor dominates and the walls are far away, so the frame constrains lateral motion only weakly.
       (b) Two runs on <code>ego-drive</code> apply the same projection rule after the depth update and differ only in the
       covariance they store: the trajectory error (ATE) is 0.15&nbsp;m with the Joseph form and 6.8&nbsp;m with the
       splice, whose path leaves the view. (c) The Joseph form keeps the cross-covariance between the retained and the
-      suppressed directions, and the splice sets it to zero. With stress-test triggers, no run with the Joseph form has
-      an error above 1&nbsp;m, against 28 of 40 UT-MM runs and 21 of 35 office runs with the splice.</figcaption>
+      suppressed directions, and the splice sets it to zero. With stress-test triggers, one of the 75 runs with the
+      Joseph form has an error above 1&nbsp;m, as does one of the 75 runs without suppression, against 28 of 40 UT-MM
+      runs and 23 of 35 office runs with the splice.</figcaption>
     </figure>
       <figure class="fig">
         <img src="assets/success_curves.png" alt="Success curves: number of sequences handled below each ATE threshold, per method">

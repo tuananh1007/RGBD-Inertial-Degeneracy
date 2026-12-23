@@ -35,10 +35,10 @@ On 18 primary sequences (15 consumer RGB-D recordings from UT-MM and OpenLORIS-S
 and three FAST-LIVO2 sequences with sparse LiDAR-rendered depth and a correlated reference), the estimator completes
 all 90 runs, replayed at the recorded rate, with translational absolute trajectory error below 0.5 m, which no other
 online method compared in the paper achieves; the measured front-end stages average 12–22 ms per frame on four
-desktop CPU cores. With stress-test triggers, storing the spliced covariance of a projected update raises the
-per-sequence error by geometric-mean factors of 11 on UT-MM and 32 on OpenLORIS-Scene and diverges in every run of a
-long outdoor sequence, whereas the same projection with the Joseph-form covariance has errors similar to the
-unrestricted filter. With the photometric update off on UT-MM, and in upstream FAST-LIO2 on seven sequences, the two
+desktop CPU cores. With stress-test triggers on the two indoor benchmarks, storing the spliced covariance of a
+projected update puts the trajectory error above 1 m in 51 of 75 runs (28 of 40 on UT-MM, 23 of 35 in the
+OpenLORIS-Scene office), and it diverges in every run of a long outdoor sequence, whereas the same projection with the
+Joseph-form covariance exceeds 1 m in one of the 75 indoor runs, as does the unrestricted filter. With the photometric update off on UT-MM, and in upstream FAST-LIO2 on seven sequences, the two
 covariances no longer separate clearly, so the stored covariance is decisive only when a further update uses it: on the
 two indoor benchmarks the large errors follow the covariance from which the next photometric update takes its gain. The
 estimator fails on several additional scenes (long corridors, a crop row, the OpenLORIS-Scene market, and the ROVER garden recordings), and its reported covariance is not calibrated; the paper and
