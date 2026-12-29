@@ -149,6 +149,7 @@ void RGBDMapper::readParameters(ros::NodeHandle &nh)
   nh.param<double>("imu/b_gyr_cov",           imu_noise_.bgyr_cov,      1e-4);
   nh.param<double>("imu/b_acc_cov",           imu_noise_.bacc_cov,      1e-4);
   nh.param<bool>  ("imu/legacy_init",         legacy_init_,             false);
+  nh.param<bool>  ("imu/legacy_vio_sync",     legacy_vio_sync_,         false);
   nh.param<bool>  ("imu/init_cov_reset",      init_cov_reset_,          true);
   nh.param<double>("imu/gravity_norm",        gravity_norm_,            9.81);
   nh.param<double>("imu/acc_scale",           acc_scale_,               1.0);  // 9.81 for IMUs reporting in g (Livox)
@@ -693,6 +694,31 @@ void RGBDMapper::processImu()
     return;
   }
   oc_alt_valid_ = false;  // the split modes need the staged propagation; here they reduce to joseph / splice
+  if (DepthMeasures.lio_vio_flg == VIO)
+  {
+    // The photometric bundle carries no inertial samples, so Process2() leaves the state at the depth time and the
+    // next depth propagation starts at the image time: the interval between the two is not integrated.  With
+    // imu/legacy_vio_sync the bundle gets the buffered samples up to the image time (read without consuming; the next
+    // depth bundle skips the part already integrated).  Upstream FAST-LIVO2 runs its LiDAR update at the image time, so
+    // the interval does not arise there.
+    MeasureGroup &m = DepthMeasures.measures.back();
+    int n_added = 0;
+    if (legacy_vio_sync_ && m.imu.empty() && !p_imu->imu_need_init)   // not during the upstream initialization, which averages the bundle's samples
+    {
+      std::lock_guard<std::mutex> lock(mtx_buffer);
+      for (const auto &smp : imu_buffer)
+      {
+        if (smp->header.stamp.toSec() > m.vio_time) break;
+        m.imu.push_back(smp);
+        ++n_added;
+      }
+    }
+    static int n_vio = 0, n_with = 0;
+    static double sum_gap = 0.0;
+    ++n_vio; n_with += (n_added > 0); sum_gap += m.vio_time - DepthMeasures.last_lio_update_time;
+    ROS_INFO_THROTTLE(10.0, "[LEGACYSYNC] sync %d: %d photometric bundles, %d with inertial samples, mean image-depth gap %.1f ms",
+                      int(legacy_vio_sync_), n_vio, n_with, 1e3 * sum_gap / n_vio);
+  }
   // Process2() undistorts the point cloud and propagates IMU state.
   // For depth frames all curvature=0 → undistortion is identity (correct).
   p_imu->Process2(DepthMeasures, _state, feats_undistort);
@@ -1578,7 +1604,7 @@ void RGBDMapper::updateLinearityScore()
 //  a correctly specified linear model, but it cannot improve on the unrestricted
 //  gain, and the covariance of step 6 (the splice) omits the cross terms of the
 //  projected update. See Section 4 of the paper; cf. Zhang et al. ICRA 2016,
-//  Tagliabue et al. RAL 2021.
+//  Tagliabue et al. ISER 2020.
 // ============================================================================
 
 // E11 diagnostics: the two covariances a projected update can store (the Joseph form of the projected gain and the

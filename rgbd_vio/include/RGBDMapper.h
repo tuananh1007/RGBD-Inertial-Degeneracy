@@ -148,7 +148,7 @@ public:
   //   [2] Hinduja et al., "Degeneracy-aware factors with applications to
   //       underwater SLAM," IROS 2019.
   //   [3] Tagliabue et al., "LION: Lidar-Inertial Observability-Aware
-  //       Navigator," RAL 2021.
+  //       Navigator for Vision-Denied Environments," ISER 2020.
   //
   void applyConstrainedEKF_ITPS(const SelectionInfo &info,
                                 const StatesGroup &state_prop);
@@ -373,6 +373,7 @@ public:
   bool    oc_icp_cov_from_config_     = false; // sparse-depth (ICP) projection path: apply lio/oc_cov_mode and oc_cov_inflate (false: splice, no inflation, as our earlier system)
   bool    init_cov_reset_             = true;  // staged initialization restarts the inertial covariance blocks (false: keep the covariance; E12 diagnostic)
   bool    oc_after_plain_             = false; // with dtf_mode plain: apply the projection after the plain update (which sets rho_t, as in Ours)
+  bool    legacy_vio_sync_            = false; // legacy mode: give the photometric bundle the inertial samples up to the image time (comparator)
   bool    legacy_init_                = false; // staged mode with FAST-LIVO2-style initialization (first-samples gravity, bias = mean gyro, accel rescale)
   bool    oc_persist_guard_en_        = false; // temporal persistence guard
   int     oc_persist_frames_          = 30;    // disable OC-EKF after this many consecutive degenerate frames

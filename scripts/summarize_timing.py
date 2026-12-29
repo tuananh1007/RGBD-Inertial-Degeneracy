@@ -42,19 +42,23 @@ def parse(log):
 
 def frame_total(log):
     """Per-frame sum: selection + LIO update + the VIO update that follows it in the log (none: 0).
-    Frames without a depth update are left out: selections that return no point, and the frames of the inertial
-    initialization at the start (selections and updates are aligned at the end of the log, which the node reaches
-    with an empty queue)."""
-    sel, tot = [], []
+    Frames without a depth update are left out: selections that return no point, and the frames at the start that
+    are selected before the first update (the inertial initialization).  A node that is stopped with frames still
+    waiting has logged their selections but not their updates; these are the selections beyond the leading ones and
+    the updates, and they are dropped from the end.  With an empty queue at the end there are none, and selections
+    and updates are aligned at the end of the log."""
+    sel, tot, lead = [], [], 0
     for line in open(log, errors='replace'):
         line = ANSI.sub('', line)
         if line.startswith('[Timing] depth selection'):
             if int(line.split()[5]) > 0:
                 sel.append(float(line.split()[3]))
+                lead += not tot
         elif '| Total (current)' in line:
             tot.append(float(line.split('|')[2]))
         elif '| Current Total Time' in line and tot:
             tot[-1] += float(line.split('|')[2])
+    sel = sel[:len(sel) - max(0, len(sel) - len(tot) - lead)]
     n = min(len(sel), len(tot))
     return np.array(sel[len(sel) - n:]) + np.array(tot[len(tot) - n:])
 

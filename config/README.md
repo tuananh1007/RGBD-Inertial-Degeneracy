@@ -30,6 +30,7 @@ A run loads three files, in this order, each overriding the previous one (`rgbd_
 | − ITPS selection (depth-stratified sampler); capped at 20,000 points | `lin_noitps.yaml`; `lin_noitps_eq.yaml` |
 | + projection (projection, covariance splice, and inflation of the earlier system) | `s_lin_oc.yaml` |
 | legacy IMU; with − ITPS; with − photometric | `s_lin_legacy.yaml`; `lin_legacy_noitps.yaml`; `s_lin_legacy_novio.yaml` |
+| legacy IMU, and legacy IMU with − ITPS, with the inertial samples up to the image time supplied to the photometric update (`imu/legacy_vio_sync`; Supplementary S2) | `s_lin_legacy_sync.yaml`; `lin_legacy_noitps_sync.yaml` |
 | legacy initialization only; legacy noise only | `s_lin_legacyinit.yaml`; `s_lin_legacynoise.yaml` |
 | ITPS with the row-order fill; uniform sample of 20,000 points | `ours_lin.yaml`; `u_ours_lin.yaml` |
 | + projection (adaptive trigger) with Joseph form, splice, splice with $\alpha=10$ | `s_lin_proja_joseph.yaml`, `s_lin_proja_splice.yaml`, `s_lin_proja_full.yaml` |

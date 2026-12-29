@@ -163,10 +163,10 @@
     <a href="https://github.com/tuananh1007/RGBD-Inertial-Degeneracy">GitHub</a> under the GPL v2.</p>
 <pre><code>git clone https://github.com/tuananh1007/RGBD-Inertial-Degeneracy.git
 cd RGBD-Inertial-Degeneracy
-docker build -t rgbd-inertial:v1.4 .
+docker build -t rgbd-inertial:v1.4.2 .
 python3 scripts/convert_utmm.py square-1.bag data/utmm/square-1_d455.bag
 BASE_CFG=utmm.yaml CAM_CFG=camera_utmm.yaml bash scripts/run_sequences.sh \
-  $PWD/results/utmm $PWD/data/utmm rgbd-inertial:v1.4 s_ours_lin 1 1 square-1
+  $PWD/results/utmm $PWD/data/utmm rgbd-inertial:v1.4.2 s_ours_lin 1 1 square-1
 python3 scripts/evaluate_runs.py results/utmm data/utmm</code></pre>
   </div>
 </section>

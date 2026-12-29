@@ -1,0 +1,18 @@
+# the legacy-IMU row with the photometric bundle given the inertial samples up to the image time.
+imu:
+  init_mode: legacy
+  legacy_vio_sync: true
+lio:
+  dtf_mode: plain
+depth:
+  info_select_en: true
+  itps_min_candidates: 1000
+  itps_fill: strided
+local_map:
+  lv_update_interval: 1000000000
+debug:
+  linearity_window: 1000000000
+common:
+  img_en: 1
+evo:
+  pose_output_en: true

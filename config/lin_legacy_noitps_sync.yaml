@@ -1,0 +1,16 @@
+# lin_legacy_noitps with imu/legacy_vio_sync (the photometric bundle gets the inertial samples up to the image time).
+imu:
+  legacy_vio_sync: true
+  init_mode: legacy
+lio:
+  dtf_mode: plain
+depth:
+  info_select_en: false
+local_map:
+  lv_update_interval: 1000000000
+debug:
+  linearity_window: 1000000000
+common:
+  img_en: 1
+evo:
+  pose_output_en: true
